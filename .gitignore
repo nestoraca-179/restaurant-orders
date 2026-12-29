@@ -1,0 +1,5 @@
+.env
+**/.env
+.verify-attempts
+node_modules/
+dist/

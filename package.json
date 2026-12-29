@@ -1,0 +1,29 @@
+{
+  "name": "restaurant-orders",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.20.0"
+  },
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev:api": "npm run dev -w @app/api",
+    "dev:web": "npm run dev -w @app/web",
+    "lint": "biome check .",
+    "format": "biome check --write .",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "vitest run --passWithNoTests",
+    "build": "npm run build --workspaces --if-present",
+    "trace": "node scripts/check-trace.mjs",
+    "verify": "npm run lint && npm run typecheck && npm test && npm run build && npm run trace"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.12",
+    "@types/node": "^24.19.5",
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.2"
+  }
+}

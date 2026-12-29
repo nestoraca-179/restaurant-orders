@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "hooks": {
+    "Stop": [{ "type": "command", "command": "node scripts/hook-stop.mjs", "timeout": 600, "timeoutSec": 600 }]
+  }
+}

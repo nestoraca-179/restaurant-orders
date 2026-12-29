@@ -1,0 +1,8 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    { "name": "API", "type": "node", "request": "launch", "cwd": "${workspaceFolder}/apps/api", "program": "${workspaceFolder}/apps/api/src/server.ts", "runtimeArgs": ["--watch"], "console": "integratedTerminal" },
+    { "name": "Web", "type": "node-terminal", "request": "launch", "command": "npm run dev:web", "cwd": "${workspaceFolder}", "serverReadyAction": { "action": "debugWithChrome", "pattern": "(https?://localhost:[0-9]+)", "uriFormat": "%s", "webRoot": "${workspaceFolder}/apps/web" } }
+  ],
+  "compounds": [{ "name": "Full stack", "configurations": ["API", "Web"], "stopAll": true }]
+}

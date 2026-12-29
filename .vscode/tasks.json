@@ -1,0 +1,7 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    { "label": "db: up", "type": "shell", "command": "docker compose -f deploy/compose.dev.yaml up -d", "problemMatcher": [] },
+    { "label": "verify", "type": "shell", "command": "npm run verify", "group": { "kind": "test", "isDefault": true }, "problemMatcher": ["$tsc"] }
+  ]
+}

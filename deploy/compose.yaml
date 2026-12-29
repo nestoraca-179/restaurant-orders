@@ -1,0 +1,24 @@
+# .env en el servidor: DB_PASSWORD, DOMAIN. IMAGE la exporta el despliegue. El VPS necesita docker login en ghcr.io.
+services:
+  app:
+    image: ${IMAGE}
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgres://app:${DB_PASSWORD}@db:5432/app
+      PORT: "8080"
+    volumes: [images:/app/data]
+    depends_on:
+      db: { condition: service_healthy }
+  db:
+    image: postgres:18
+    restart: unless-stopped
+    environment: { POSTGRES_USER: app, POSTGRES_DB: app, POSTGRES_PASSWORD: "${DB_PASSWORD}" }
+    volumes: [pgdata:/var/lib/postgresql]
+    healthcheck: { test: ["CMD", "pg_isready", "-U", "app"], interval: 5s, retries: 10 }
+  proxy:
+    image: caddy:2
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    environment: { DOMAIN: "${DOMAIN}" }
+    volumes: [./Caddyfile:/etc/caddy/Caddyfile:ro, caddy:/data]
+volumes: { pgdata: {}, images: {}, caddy: {} }

@@ -1,0 +1,14 @@
+schema: spec-driven
+context: |
+  Idioma de los artefactos: español. Nombres de cambios y archivos en inglés.
+  Stack: Node, TypeScript, Fastify, Drizzle, PostgreSQL 18, Socket.IO, React 19.
+  Monolito modular por funcionalidad. Multi-restaurante con restaurantId.
+  Reglas de negocio: docs/requirements.md, sección 6 (RN-01..RN-48).
+rules:
+  specs:
+    - Citar las reglas RN-xx que cubre cada requisito
+    - Incluir escenarios de error y de permisos
+  design:
+    - Indicar endpoints, migraciones y eventos en tiempo real
+  tasks:
+    - Cada tarea debe poder verificarse e incluir sus pruebas

@@ -1,0 +1,38 @@
+name: deploy
+on:
+  workflow_dispatch:
+  push: { tags: ['v*'] }
+permissions: { contents: read, packages: write }
+concurrency: deploy-demo
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+  deploy:
+    needs: ci
+    runs-on: ubuntu-latest
+    environment: demo
+    steps:
+      - uses: actions/checkout@v4
+      - name: Construir y publicar imagen
+        run: |
+          IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}:${GITHUB_SHA}
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker build -f deploy/Dockerfile -t "$IMAGE" .
+          docker push "$IMAGE"
+          echo "IMAGE=$IMAGE" >> "$GITHUB_ENV"
+      - name: Desplegar en el VPS
+        env:
+          SSH_KEY: ${{ secrets.SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.KNOWN_HOSTS }}
+          TARGET: ${{ secrets.SSH_TARGET }}
+        run: |
+          install -m 700 -d ~/.ssh
+          (umask 077; echo "$SSH_KEY" > ~/.ssh/id_ed25519)
+          echo "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          scp deploy/compose.yaml deploy/Caddyfile "$TARGET:app/"
+          ssh "$TARGET" "cd app && export IMAGE=$IMAGE \
+            && docker compose pull app \
+            && docker compose up -d --wait db \
+            && docker compose exec -T db pg_dump -U app app | gzip > backup-\$(date +%F-%H%M).sql.gz \
+            && docker compose run --rm app node apps/api/src/migrate.ts \
+            && docker compose up -d"
