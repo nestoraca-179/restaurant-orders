@@ -18,7 +18,8 @@ Si se contradicen o falta una regla, detente y pregunta.
 - TypeScript estricto, ESM, sin `any`. La API se ejecuta con Node sin compilar: solo sintaxis borrable e imports con extensión `.ts`.
 - Organización por funcionalidad en `apps/api/src/features`.
 - Entradas y salidas validadas con esquemas Zod de `packages/shared`.
-- Dinero en centavos enteros; porcentajes y tasas con `decimal.js`, redondeo `ROUND_HALF_UP`. Nunca punto flotante con montos.
+- Dinero en unidades enteras de 1/10.000; precisión por restaurante configurable de 2 a 4 decimales (2 por defecto), redondeo `ROUND_HALF_UP`. Conversión y redondeo de montos en un único módulo compartido de `packages/shared`; nunca punto flotante con montos.
+- Porcentajes y tasas con `decimal.js`; su precisión y configuración son independientes de la precisión monetaria.
 - IVA por renglón = total − subtotal (RN-24).
 - Fechas en UTC; día de negocio en `America/Caracas`.
 - Toda consulta de datos de restaurante filtra por `restaurantId`, además de RLS.

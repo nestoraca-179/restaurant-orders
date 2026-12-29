@@ -118,10 +118,10 @@ El sistema **NO** debe:
 
 | Entidad | Datos principales |
 |---|---|
-| Restaurante | Nombre, wifi y clave, datos de pago móvil, métodos de pago activos, recargo por servicio, moneda de referencia, fuente de tasa, enlace de Google, estado |
+| Restaurante | Nombre, wifi y clave, datos de pago móvil, métodos de pago activos, recargo por servicio, precisión monetaria (2 a 4 decimales, 2 por defecto), moneda de referencia, fuente de tasa, enlace de Google, estado |
 | Usuario del personal | Nombre, correo, clave cifrada, rol, restaurante, estado |
 | Mesa | Número, identificador QR, estado |
-| Cuenta | Mesa, visita, alias del titular, apertura, cierre, estado, subtotal, IVA, servicio, total en divisa, tasa aplicada, total en Bs |
+| Cuenta | Mesa, visita, alias del titular, apertura, cierre, estado, precisión monetaria fijada al primer pedido, subtotal, IVA, servicio, total en divisa, tasa aplicada, total en Bs |
 | Etiqueta | Nombre, tipo (alérgeno o informativa), origen (catálogo base o del restaurante), platos asociados |
 | Comensal en la cuenta | Alias, identificador temporal del dispositivo |
 | Categoría y plato | Nombre, descripción, imagen (opcional), visible, precio base, % IVA, precio final, tiempo estimado, disponibilidad y fecha desde la que no está disponible |
@@ -185,18 +185,19 @@ Una cuenta sin pedidos vigentes (sin pedidos, o todos cancelados, rechazados o a
 | Marcado | 116,00 | 100,00 | 16,00 | 116,00 |
 | Sin marcar | 200,00 | 200,00 | 32,00 | 232,00 |
 
-**Cálculo** (montos a 2 decimales, mitad hacia arriba):
+**Cálculo** (montos almacenados como enteros en unidades de 1/10.000; cada restaurante configura de 2 a 4 decimales, con 2 por defecto y redondeo mitad hacia arriba):
 
-- Total del renglón = precio final × cantidad.
+- El precio guardado no se modifica al cambiar la precisión. Para mostrarlo y calcular un pedido, se redondea primero el precio unitario a la precisión aplicable y luego se multiplica por la cantidad.
+- Total del renglón = precio unitario redondeado × cantidad.
 - Subtotal del renglón (sin IVA) = total del renglón / (1 + tarifa), redondeado.
 - IVA del renglón = total del renglón − subtotal del renglón.
 - Subtotal del pedido = suma de subtotales; IVA = suma del IVA de los renglones; total = subtotal + IVA.
-- El recargo por servicio (RN-25) se suma aparte.
+- Los montos de IVA, servicio y totales en divisa y bolívares usan la precisión fijada por la cuenta en su primer pedido. La precisión de la tasa de cambio es independiente.
 
-25. El recargo por servicio es configurable por restaurante (puede ser 0%), se calcula sobre la base sin IVA, no forma parte de la base del IVA y se muestra desglosado. Ejemplo: base 100 + IVA 16 + servicio 10% (10) = **126**.
+25. El recargo por servicio es configurable por restaurante (puede ser 0%), se calcula sobre la base sin IVA, no forma parte de la base del IVA y se muestra desglosado. El importe se redondea a la precisión monetaria fijada por la cuenta. Ejemplo: base 100 + IVA 16 + servicio 10% (10) = **126**.
 26. Un plato sin precio no se publica.
 27. Cada plato tiene un control **Visible**, independiente de la disponibilidad, para ocultarlo al público aunque tenga precio y esté disponible.
-28. Un cambio de precio no afecta los pedidos ya enviados ni el histórico.
+28. Un cambio de precio o de precisión monetaria no modifica los precios guardados, los pedidos ya enviados ni el histórico. El precio unitario redondeado, los importes y la precisión aplicados a cada pedido se conservan; los registros históricos no se recalculan por cambios posteriores.
 
 ### Etiquetas y alérgenos
 29. Existe un catálogo base de etiquetas (mariscos, maní, gluten, sin gluten, alto en calorías, etc.), ampliable por restaurante.
@@ -210,7 +211,7 @@ Una cuenta sin pedidos vigentes (sin pedidos, o todos cancelados, rechazados o a
 35. Debe existir un punto de extensión (endpoint, microservicio o worker) para cargar la tasa en horas programadas desde una fuente externa por definir.
 36. La carga automática solo aplica si no existe un valor de tasa para ese día.
 37. Sin tasa del día, se usa la última registrada y se alerta al gerente.
-38. La cuenta fija la tasa vigente al enviar su primer pedido y la conserva hasta cerrarse, aunque la tasa cambie. El total en Bs se calcula con esa tasa al solicitar la cuenta.
+38. La cuenta fija la tasa vigente y la precisión monetaria del restaurante al enviar su primer pedido, y conserva ambas hasta cerrarse aunque cambien posteriormente. La precisión monetaria es de 2 a 4 decimales, con 2 por defecto; no modifica la precisión propia de las tasas. El comensal de una cuenta abierta ve el menú y los importes calculados con la precisión fijada por su cuenta. El total en Bs se calcula con la tasa de esa cuenta al solicitarla.
 
 ### Pagos
 39. Métodos: pago móvil, efectivo en la mesa y pago en caja. Cada restaurante activa los que acepte (mínimo uno).
