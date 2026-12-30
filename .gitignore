@@ -3,3 +3,4 @@
 .verify-attempts
 node_modules/
 dist/
+*.txt
