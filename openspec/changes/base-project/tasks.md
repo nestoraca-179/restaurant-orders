@@ -21,7 +21,7 @@
 ## 4. Integración
 
 - [x] 4.1 Integrar PostgreSQL 18 efímero mediante Testcontainers en Vitest sin modificar la base local; verificar que los escenarios de ambas capacidades se ejecutan y que la falta de Docker falla explícitamente.
-- [ ] 4.2 Verificar Docker y la ejecución de integración en CI; ejecutar `npm run verify` y confirmar lint, tipos, pruebas, build y trazabilidad.
+- [x] 4.2 Verificar Docker y la ejecución de integración en CI; ejecutar `npm run verify` y confirmar lint, tipos, pruebas, build y trazabilidad. Evidencia: [CI del PR #1, intento 2](https://github.com/nestoraca-179/restaurant-orders/actions/runs/52813881316/job/163487896442), exitoso para `bd287a1ea46aaaa0ea77bf1bb05fc5a5b3ac8307`.
 
 ## Workflow follow-up
 

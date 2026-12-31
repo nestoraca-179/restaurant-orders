@@ -49,9 +49,9 @@ export function buildApp(options: { logger?: boolean; loggerStream?: Writable; d
     },
   );
 
-  app.setNotFoundHandler((request, reply) =>
+  app.setNotFoundHandler((_request, reply) =>
     reply.code(404).send({
-      message: `Route ${request.method}:${request.url} not found`,
+      message: 'Route not found',
       error: 'Not Found',
       statusCode: 404,
     }),

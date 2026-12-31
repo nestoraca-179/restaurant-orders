@@ -1,6 +1,6 @@
 import { execFile } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -59,6 +59,27 @@ async function fixtures(statements: string[]) {
   return folder;
 }
 
+async function runMigrationCommand(connectionString: string, folder: string) {
+  const cliRoot = await mkdtemp(join(fileURLToPath(new URL('../', import.meta.url)), '.migration-cli-'));
+  try {
+    await mkdir(join(cliRoot, 'src', 'infra'), { recursive: true });
+    await cp(migrateScript, join(cliRoot, 'src', 'migrate.ts'));
+    await cp(
+      fileURLToPath(new URL('../src/infra/db', import.meta.url)),
+      join(cliRoot, 'src', 'infra', 'db'),
+      {
+        recursive: true,
+      },
+    );
+    await cp(folder, join(cliRoot, 'drizzle'), { recursive: true });
+    return await execFileAsync(process.execPath, [join(cliRoot, 'src', 'migrate.ts')], {
+      env: { ...process.env, DATABASE_URL: connectionString },
+    });
+  } finally {
+    await rm(cliRoot, { recursive: true, force: true });
+  }
+}
+
 test('migration command applies and records the baseline in a fresh database', async () => {
   const connectionString = await freshDatabase();
   await execFileAsync(process.execPath, [migrateScript], {
@@ -112,25 +133,66 @@ test('invalid SQL rolls back without recording the failing migration', async () 
   }
 });
 
+test('migration command exits with an error for invalid SQL without recording it', async () => {
+  const url = await freshDatabase();
+  const folder = await fixtures(['THIS IS INVALID SQL;']);
+  await expect(runMigrationCommand(url, folder)).rejects.toMatchObject({
+    code: 1,
+    stdout: '',
+    stderr: expect.stringContaining('Error al aplicar migraciones.'),
+  });
+
+  const client = new pg.Client({ connectionString: url });
+  await client.connect();
+  try {
+    expect(
+      (await client.query('SELECT count(*)::int AS count FROM drizzle.__drizzle_migrations')).rows,
+    ).toEqual([{ count: 0 }]);
+  } finally {
+    await client.end();
+  }
+});
+
 test('insufficient privileges fail without recording the migration', async () => {
   const url = await freshDatabase();
-  const folder = await fixtures(['CREATE TABLE public.permission_test (id integer);']);
+  const baseline = 'SELECT 1;';
+  const deniedSql = 'CREATE TABLE public.permission_test (id integer);';
+  await migrateDatabase(url, await fixtures([baseline]));
+  const folder = await fixtures([baseline, deniedSql]);
   const admin = new pg.Client({ connectionString: url });
   await admin.connect();
   try {
     await admin.query("CREATE ROLE migration_limited LOGIN PASSWORD 'test-only-password'");
+    await admin.query(`GRANT CREATE ON DATABASE "${new URL(url).pathname.slice(1)}" TO migration_limited`);
+    await admin.query('GRANT USAGE, CREATE ON SCHEMA drizzle TO migration_limited');
+    await admin.query('GRANT SELECT, INSERT ON drizzle.__drizzle_migrations TO migration_limited');
+    await admin.query('GRANT USAGE ON SEQUENCE drizzle.__drizzle_migrations_id_seq TO migration_limited');
+    await admin.query('REVOKE CREATE ON SCHEMA public FROM PUBLIC');
     const restricted = new URL(url);
     restricted.username = 'migration_limited';
     restricted.password = 'test-only-password';
-    await expect(migrateDatabase(restricted.toString(), folder)).rejects.toThrow();
-    await expect(
-      execFileAsync(process.execPath, [migrateScript], {
-        env: { ...process.env, DATABASE_URL: restricted.toString() },
-      }),
-    ).rejects.toMatchObject({ code: 1 });
-    expect((await admin.query("SELECT to_regclass('drizzle.__drizzle_migrations') AS name")).rows).toEqual([
-      { name: null },
-    ]);
+    const restrictedClient = new pg.Client({ connectionString: restricted.toString() });
+    await restrictedClient.connect();
+    try {
+      const historyQuery = 'SELECT hash, created_at FROM drizzle.__drizzle_migrations ORDER BY id';
+      const history = (await restrictedClient.query(historyQuery)).rows;
+      expect(history).toHaveLength(1);
+      await expect(migrateDatabase(restricted.toString(), folder)).rejects.toMatchObject({
+        query: deniedSql,
+        cause: { code: '42501', message: expect.stringContaining('permission denied for schema public') },
+      });
+      await expect(runMigrationCommand(restricted.toString(), folder)).rejects.toMatchObject({
+        code: 1,
+        stdout: '',
+        stderr: expect.stringContaining('Error al aplicar migraciones.'),
+      });
+      expect((await restrictedClient.query(historyQuery)).rows).toEqual(history);
+      expect((await admin.query("SELECT to_regclass('public.permission_test') AS name")).rows).toEqual([
+        { name: null },
+      ]);
+    } finally {
+      await restrictedClient.end();
+    }
   } finally {
     await admin.end();
   }
