@@ -19,9 +19,18 @@ openspec init --tools github-copilot
 `openspec init` instala sus skills en `~/.agents/skills` (tu usuario, no el repo). Conserva `openspec/config.yaml`. Reinicia VS Code.
 
 ## Ejecutar
-- **F5** con la configuración **Full stack**, o `npm run dev:api` y `npm run dev:web` en dos terminales.
+- Inicia Docker Desktop y ejecuta `docker compose -f deploy/compose.dev.yaml up -d`.
+- En PowerShell configura la conexión local de desarrollo con `$env:DATABASE_URL = 'postgresql://app:dev_only@localhost:5432/app'`. Usa credenciales diferentes fuera de este entorno.
+- Ejecuta `npm run db:migrate -w @app/api` antes de iniciar la API. Las migraciones no se ejecutan automáticamente.
+- Ejecuta `npm run dev:api` en esa terminal y `npm run dev:web` en otra. Para usar **F5** con la configuración **Full stack**, inicia VS Code desde una terminal donde `DATABASE_URL` ya esté configurada.
 - Abre http://localhost:5173: debe mostrar `API: ok`.
-- La BD (`Ctrl+Shift+P` → Tasks: Run Task → db: up) aún no se usa; la conecta `base-project`.
+- `npm run verify` incluye pruebas de integración con PostgreSQL 18 efímero mediante Testcontainers: Docker debe estar disponible y poder obtener la imagen.
+
+## Migraciones
+
+- Tras actualizar el esquema Drizzle, genera SQL con `npm run db:generate -w @app/api` y revisa los archivos generados antes de aplicarlos.
+- Aplica las migraciones pendientes con `npm run db:migrate -w @app/api`. El proceso utiliza un advisory lock para serializar ejecuciones concurrentes.
+- Mantén las migraciones compatibles con versiones anteriores. Si una falla, corrige el problema y vuelve a ejecutar el comando; no borres el historial ni los datos.
 
 ## Primer cambio
 1. En Copilot Chat (modo Copilot), elige el agente **spec-writer** y escribe `/openspec-propose base-project según docs/04-change-plan.md`.

@@ -12,6 +12,7 @@ COPY apps/web/package.json apps/web/
 COPY packages/shared/package.json packages/shared/
 RUN npm ci --omit=dev
 COPY apps/api/src apps/api/src
+COPY apps/api/drizzle apps/api/drizzle
 COPY packages/shared/src packages/shared/src
 COPY --from=build /app/apps/web/dist apps/web/dist
 USER node
